@@ -92,8 +92,8 @@ targets:
     platform: iOS
     sources:
       - path: Examples/CellUseDemo
-      - path: Config/CodexLocal.plist
-        optional: true
+      - path: Config
+        includes: ["CodexLocal.plist"]
         buildPhase: resources
       - path: Examples/SharedBrand
       - path: Runtime/Sources/PhoneProbeRouting

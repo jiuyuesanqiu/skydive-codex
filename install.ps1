@@ -22,7 +22,7 @@ if (!(Test-Path $py)) {
     if ($LASTEXITCODE) { throw "Python installation failed" }
 }
 Copy-Item "$PSScriptRoot\Bridge\*.py" $bin -Force
-& $uv pip install --python $py "websockets==16.0" "pymobiledevice3==11.84.0" "cryptography==51.0.1"
+& $uv pip install --python $py "websockets==16.0" "pymobiledevice3==11.84.0" "cryptography==51.0.1" "tomlkit==0.13.3"
 if ($LASTEXITCODE) { throw "Dependencies failed" }
 & $py "$bin\bootstrap.py"
 if ($LASTEXITCODE) { throw "Local provisioning failed" }
@@ -43,7 +43,8 @@ if ($codexCmd) {
     & $codexCmd.Source mcp add skydive -- $py "$bin\bridge.py"
     if ($LASTEXITCODE) { throw "Codex registration failed" }
 } else {
-    Write-Warning "Codex CLI not in PATH. Use the direct bridge and configure MCP per README."
+    & $py "$bin\register.py"
+    if ($LASTEXITCODE) { throw "Codex configuration failed" }
 }
 & $py "$bin\bridge.py" status
 if ($LASTEXITCODE) { throw "Local relay failed" }

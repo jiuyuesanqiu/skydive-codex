@@ -17,6 +17,8 @@ for binary in [app / "CellUseDemo", *app.glob("*.dylib")]:
 output = root / ".build/cell-use-demo-unsigned.ipa"
 with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
     for path in sorted(app.rglob("*")):
+        if path.name in {'CodexLocal.plist','embedded.mobileprovision','_CodeSignature'}:
+            raise SystemExit('Unsigned archive requires a clean build without local identity or signing files.')
         name = "Payload/CellUseDemo.app/" + path.relative_to(app).as_posix()
         if path.is_symlink():
             info = zipfile.ZipInfo(name)
