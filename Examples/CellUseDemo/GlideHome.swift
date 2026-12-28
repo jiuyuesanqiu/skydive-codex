@@ -120,6 +120,10 @@ struct GlideHome: View {
                 live.start(model,account,meter:meter,tappedAt:tap)
             } catch {
                 guard !Task.isCancelled else { return }
+                if let failure = error as? PhoneRouteFailure {
+                    problem = failure.localizedDescription
+                    return
+                }
                 switch error as? GlideReconnectError {
                 case .pairing, .choose: setup = true
                 case .tunnel: problem = "Skydive couldn’t start its local VPN. Check for another active VPN and try again."
@@ -351,6 +355,7 @@ private struct SkydiveSettings: View {
     @AppStorage("skydive.shareConsent.v2") private var consent = false
     @AppStorage("launch.disabled") private var launchDisabled = false
     @AppStorage("launch.alarmRoutine") private var alarmRoutine = false
+    @AppStorage("skydive.useEmbeddedVPN") private var embedded = false
     @State private var checkingPhone = false
     @State private var screenCheck = ""
     @State private var confirmSignOut = false
@@ -361,9 +366,9 @@ private struct SkydiveSettings: View {
         do {
             try await model.restorePhone()
             try Task.checkCancellation()
-            screenCheck = "Screen capture is working."
+            screenCheck = embedded ? "内置 VPN · 屏幕捕获正常" : "现有 VPN · 本机回环和屏幕捕获正常"
         } catch {
-            screenCheck = "Couldn’t connect. Check Phone control and try again."
+            screenCheck = model.routeFailureMessage(error)
         }
         if !model.closing && (model.hasSession || model.connecting) { await model.stop() }
     }
@@ -377,6 +382,19 @@ private struct SkydiveSettings: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("控制通道", selection: $embedded) {
+                        Text("现有 VPN · Clash Mi").tag(false)
+                        Text("Skydive 内置 VPN").tag(true)
+                    }
+                    .disabled(checkingPhone || model.connecting || model.closing || model.pairing)
+                    .onChange(of:embedded) { _, _ in
+                        screenCheck = ""
+                        if model.hasSession { Task { await model.stop() } }
+                    }
+                    Text(embedded ? "连接时可能断开其他 VPN。" : "使用已有的 10.7.0.1 回环，不切换 VPN。请先在 Clash Mi 中连接。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Section {
                     Button { destination = .phone } label: {
                         Label("Phone control",systemImage:"iphone")
@@ -426,7 +444,7 @@ private struct SkydiveSettings: View {
                         Label(screenCheck,systemImage:"iphone").font(.subheadline)
                     }
                 } footer: {
-                    Text("Tests screen capture on this iPhone using the local VPN. No ChatGPT session starts.")
+                    Text("验证实际屏幕和触控连接，不启动 ChatGPT 会话。")
                 }
                 if account.signedIn {
                     if consent {

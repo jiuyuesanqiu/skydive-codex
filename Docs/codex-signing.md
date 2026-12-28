@@ -19,7 +19,7 @@
 从本仓库 Releases 选择与源码匹配的未签名包并核对 SHA-256。保留原文件。把个人账号实际注册的主应用 Bundle ID 传给以下脚本，示例值仅表示格式。
 
 ```sh
-python Scripts/prepare-ipa.py Skydive-81-unsigned.ipa local-prepared.ipa org.example.myphone
+python Scripts/prepare-ipa.py Skydive-82-unsigned.ipa local-prepared.ipa org.example.myphone
 ```
 
 这一步仅调整标识符。脚本会同时改主应用、两个扩展和后台任务通配符。交给已配置的本地签名工具完成签名，不要让签名工具再随机换包名。

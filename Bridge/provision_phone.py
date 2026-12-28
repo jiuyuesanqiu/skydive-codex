@@ -16,8 +16,8 @@ from bridge import STATE
 from discovery import choose,options
 
 REPO='jiuyuesanqiu/skydive-codex'
-IPA='Skydive-81-unsigned.ipa'
-IPA_SHA='c2fcd4163de8c96db7699a8c0d30617862009821e89f6ea416c22a7b5f685d6e'
+IPA='Skydive-82-unsigned.ipa'
+IPA_SHA='b27cc49a7a77b2f2b85e31cc231ee8041afd96bec18b4f2c93cf0eb3b9479f69'
 ZSIGN_SHA='6fb5e12a5b7179cfe7e729aa471b35ccf86474eba33d8203df119bf62bad77f7'
 
 def verify(path,digest):
@@ -31,8 +31,8 @@ def unsigned(folder):
     for p in (folder/IPA, cache/IPA):
         if p.is_file(): return verify(p,IPA_SHA)
     if not shutil.which('gh'):
-        raise ValueError('Download '+IPA+' from the private build-81 release into '+str(cache)+' or log in with GitHub CLI.')
-    subprocess.run(['gh','release','download','build-81','--repo',REPO,'--pattern',IPA,'--dir',str(cache)],check=True)
+        raise ValueError('Download '+IPA+' from the private build-82 release into '+str(cache)+' or log in with GitHub CLI.')
+    subprocess.run(['gh','release','download','build-82','--repo',REPO,'--pattern',IPA,'--dir',str(cache)],check=True)
     return verify(cache/IPA,IPA_SHA)
 
 def signer(temp):
@@ -119,7 +119,10 @@ def inspect(path):
                 raise ValueError('An unsigned component remains. Sign the app and both extensions.')
             ids.add(plistlib.loads(z.read(name))['CFBundleIdentifier'])
         if ids!={base,base+'.tunnel',base+'.activity'}: raise ValueError('Extension identifiers do not match')
-        return base
+        return base,int(app['CFBundleVersion'])
+
+def build_number(app):
+    return int(str(app.get('CFBundleVersion','0')).split('.')[0])
 
 async def run(args):
     from pymobiledevice3.usbmux import list_devices
@@ -135,7 +138,7 @@ async def run(args):
     matches=[k for k,a in apps.items() if (k==target if target else a.get('CFBundleDisplayName')=='Skydive' or a.get('CFBundleExecutable')=='CellUseDemo')]
     if matches:
         key=choose(matches,'SKYDIVE_BUNDLE')
-        if int(apps[key].get('CFBundleVersion','0').split('.')[0])>=81:
+        if build_number(apps[key])>=81 and not args.signed:
             print('Existing Skydive found. Skipping installation.')
             return
         if not (args.signed or args.signing):
@@ -148,16 +151,20 @@ async def run(args):
         else:
             path=unsigned(STATE)
             raise ValueError('Unsigned IPA ready at '+str(path)+'. Provide -SignedIpa or -SigningDir to continue.')
-        bundle=inspect(package)
+        bundle,build=inspect(package)
+        if bundle in apps and build_number(apps[bundle]) >= build:
+            print('Same or newer build installed. Skipping installation.')
+            return
         if target and target!=bundle: raise ValueError('Signed IPA does not match selected bundle')
         if bundle in apps and bundle not in matches: raise ValueError('Refusing to replace an unrelated app')
         if matches and bundle not in matches: raise ValueError('Select new bundle explicitly with SKYDIVE_BUNDLE for side-by-side installation')
         async with await create_using_usbmux(serial=udid) as lockdown:
             async with InstallationProxyService(lockdown) as proxy:
                 await proxy.install_from_local(package.resolve())
-                if bundle not in await proxy.get_apps(application_type='User'):
+                installed=await proxy.get_apps(application_type='User')
+                if bundle not in installed or build_number(installed[bundle])!=build:
                     raise ValueError('Installation not confirmed')
-        print('Installed. Complete initial Phone control pairing and VPN approval on iPhone, then run bridge.py start.')
+        print(f'Installed Build {build}. Keep the current pairing. For Build 82, connect Clash Mi with local loopback or select embedded VPN in Skydive settings.')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()

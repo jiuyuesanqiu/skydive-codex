@@ -121,7 +121,7 @@ private struct Request: Decodable {
                 try await model.restorePhone()
                 try Task.checkCancellation()
             } catch {
-                if !Task.isCancelled { stop("手机控制未就绪 · \(error.localizedDescription)") }
+                if !Task.isCancelled { stop(model.routeFailureMessage(error)) }
                 return
             }
             var connectedOnce = false

@@ -4,6 +4,12 @@
 
 Windows 和 Mac 用同一套指令。手机端需要本仓库改造过的 Skydive（Build 81 或以后）。正常使用无需在手机点 Start session，也不会为此打开麦克风。原来的语音模式仍可单独使用。
 
+## Build 82 · 使用已有 Clash Mi 回环
+
+已配置 Clash Mi 的手机只需保持连接。Skydive 设置 → 控制通道默认选「现有 VPN · Clash Mi」。点 Test phone control 确认本机回环可用，测试不启动 AI 会话。若检测失败，应用不会自动顶掉原 VPN。没有外部回环的用户可手动选择「Skydive 内置 VPN」。此更新不改变原版 ChatGPT 登录及 WebRTC 会话，也没有增加电脑向 AI 发送自然语言的功能。
+
+从 81 更新时使用相同团队和包名的已签名 IPA 覆盖安装，Windows 端更新仓库后给 install.ps1 传 -SignedIpa 参数。请勿先卸载。
+
 ## 交给另一台电脑上的 Codex
 
 把下面这段话发给 Codex 即可。仓库是私有的，目标电脑需要能读取它。
