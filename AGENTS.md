@@ -16,6 +16,13 @@
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
+先检查用户是否提供了本地签名目录或已签名 IPA。已有 Build 81+ 时自动跳过签名、安装。新手机可以直接给上述命令附加以下任一参数，省去手工分步操作。
+
+- `-SignedIpa "D:\path\signed.ipa"` 使用针对目标设备签好的安装包。
+- `-SigningDir "D:\path\signing"` 只读取用户指定的目录。准备一个 .p12 或 .pfx 和 B、B.tunnel、B.activity 三份 .mobileprovision。脚本自动识别 B、核对设备和权限、准备包名、调用 zsign 重签并交给手机安装。需要密码时请用户在本机交互终端输入，禁止在聊天、命令参数和日志中收集原密码。
+
+新机使用私有 Release 需要已登录的 gh，或者把原始 Skydive-81-unsigned.ipa 放在签名目录。签名脚本核对固定发布版本的 SHA-256。没有材料时，告知缺失项即可，勿索要私钥内容。手机首次信任、配对和 VPN 授权后再调用 start。若电脑路径出现变化，检查 MCP 是否仍指向安装目录。
+
 脚本把运行环境和桥接复制到本机 LocalAppData 下的 SkydiveCodex，生成本机密钥，注册 MCP 并尝试唤起手机。只准备电脑时使用 -NoLaunch。需要 Apple Mobile Device Service。若无法枚举设备，先查驱动、系统信任和开发者模式，参阅 [pymobiledevice3 的 Windows 说明](https://github.com/doronz88/pymobiledevice3/blob/master/docs/installation.md)。不要假设无线发现一定可用。
 
 若当前 Codex 还未刷新 MCP，直接调用同一份桥接，不需要让用户中断任务。

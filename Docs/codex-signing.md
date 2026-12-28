@@ -10,6 +10,10 @@
 - [主应用权限](../Templates/EmbeddedTunnel/Host.entitlements) 和 [隧道权限](../Templates/EmbeddedTunnel/Tunnel.entitlements)
 - [项目中的嵌入式隧道](embedded-tunnel.md)
 
+## Windows 快速安装
+
+优先按 [安装入口](../AGENTS.md#windows) 选择 SignedIpa 或 SigningDir。SigningDir 路线使用 [zsign v1.1.3](https://github.com/zhlynn/zsign/releases/tag/v1.1.3) 的 Windows x64 版本，下载后检查 SHA-256。签名前检查描述文件中的目标设备、有效期、团队、扩展权限以及证书匹配情况。最终签名由 iOS 验证，脚本的元数据检查不能替代系统验签。当前没有使用真实个人证书在 Windows 上完整实测。下方为需要手动处理时的步骤。
+
 ## 已有未签名 IPA
 
 从本仓库 Releases 选择与源码匹配的未签名包并核对 SHA-256。保留原文件。把个人账号实际注册的主应用 Bundle ID 传给以下脚本，示例值仅表示格式。

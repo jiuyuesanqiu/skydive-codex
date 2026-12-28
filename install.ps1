@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$TestOnly,[switch]$NoLaunch)
+param([switch]$TestOnly,[switch]$NoLaunch,[string]$SignedIpa,[string]$SigningDir)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $base = Join-Path $env:LOCALAPPDATA "SkydiveCodex"
@@ -22,6 +22,7 @@ if (!(Test-Path $py)) {
     if ($LASTEXITCODE) { throw "Python installation failed" }
 }
 Copy-Item "$PSScriptRoot\Bridge\*.py" $bin -Force
+Copy-Item "$PSScriptRoot\Scripts\prepare-ipa.py" "$bin\prepare_ipa.py" -Force
 & $uv pip install --python $py "websockets==16.0" "pymobiledevice3==11.84.0" "cryptography==51.0.1" "tomlkit==0.13.3"
 if ($LASTEXITCODE) { throw "Dependencies failed" }
 & $py "$bin\bootstrap.py"
@@ -49,5 +50,11 @@ if ($codexCmd) {
 & $py "$bin\bridge.py" status
 if ($LASTEXITCODE) { throw "Local relay failed" }
 if (!$NoLaunch) {
+    $phoneArgs = @()
+    if ($SignedIpa) { $phoneArgs += @("--signed",$SignedIpa) }
+    if ($SigningDir) { $phoneArgs += @("--signing",$SigningDir) }
+    & $py "$bin\provision_phone.py" @phoneArgs
+    if ($LASTEXITCODE) { throw "Phone setup incomplete. See details above." }
     & $py "$bin\bridge.py" start
+    if ($LASTEXITCODE) { throw "Phone launch failed" }
 }

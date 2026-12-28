@@ -10,6 +10,8 @@ Windows 和 Mac 用同一套指令。手机端需要本仓库改造过的 Skydiv
 
 > 请安装 https://github.com/jiuyuesanqiu/skydive-codex 。先读 AGENTS.md 和 Bridge/README.md。按当前电脑系统配置 MCP，自动识别我的手机和 Skydive 包名。如需新装 iOS 客户端，按我这台设备和个人签名处理。完成后直接从电脑唤起 Skydive，获取截图，验证控制。遇到问题按仓库里的消息流程定位。
 
+Windows 只需一个安装入口 [install.ps1](install.ps1)。已有改造版会跳过重装。新手机可传 `-SignedIpa` 指定已签名包，或传 `-SigningDir` 指定个人签名材料目录，由 [安装器](Bridge/provision_phone.py) 准备和重签现成 IPA。无需 Windows 编译 Swift。详见 [安装参数](AGENTS.md#windows)。
+
 ## 一条指令是怎么执行的
 
 ```mermaid
