@@ -1,14 +1,46 @@
-# 用电脑上的 Codex 操作 iPhone
+# 用电脑上的 Codex 给 iPhone 发送中文任务
 
-你在电脑上说「打开计算器，算一下 7 × 8」。**Codex 看手机截图，决定下一步，发消息给 iPhone 上的 Skydive。Skydive 在手机上完成点击、滑动或输入，再把执行结果传回电脑。** Codex 再看一张截图，确认手机真的显示了 56。
+例如你在电脑上说「用手机计算器算一下 123 × 456，告诉我屏幕上的结果」。Codex 只发一条任务。手机上的 Skydive 建立自己的实时 AI 会话，把屏幕分享给 OpenAI，接收并执行操作，向电脑报告进度、求助或结果。文字任务无需手机麦克风。手机仍然需要能访问 OpenAI、登录 ChatGPT 并具有 Skydive 权限。第三方服务协议可能改变。
 
-Windows 和 Mac 用同一套指令。手机端需要本仓库改造过的 Skydive（Build 81 或以后）。正常使用无需在手机点 Start session，也不会为此打开麦克风。原来的语音模式仍可单独使用。
+## 第一次使用
 
-## Build 82 · 使用已有 Clash Mi 回环
+1. 安装 [Build 83](https://github.com/jiuyuesanqiu/skydive-codex/releases/tag/build-83) 或更高版本的手机端，并更新电脑端桥接。已签名设备包请直接覆盖安装，不要卸载。私有发布页提供未签名原包。
+2. 在手机「设置 → 控制通道」选择现有 Clash Mi 回环或内置 VPN。首次在「手机控制」中完成配对，再点「测试手机控制」。
+3. 在首页登录 ChatGPT，打开「允许电脑发起 AI 任务」。这个开关授权已配对电脑发起屏幕共享并消耗账号额度，退出登录后需重新开启。不要在屏幕显示敏感信息时使用。
+4. 电脑调用 `iphone_task`，以返回的 task_id 调用 `iphone_task_status`。随时可用 `iphone_task_cancel` 或在手机上停止。不要重复发送状态未知的任务。
 
-已配置 Clash Mi 的手机只需保持连接。Skydive 设置 → 控制通道默认选「现有 VPN · Clash Mi」。点 Test phone control 确认本机回环可用，测试不启动 AI 会话。若检测失败，应用不会自动顶掉原 VPN。没有外部回环的用户可手动选择「Skydive 内置 VPN」。此更新不改变原版 ChatGPT 登录及 WebRTC 会话，也没有增加电脑向 AI 发送自然语言的功能。
+## 任务如何执行
 
-从 81 更新时使用相同团队和包名的已签名 IPA 覆盖安装，Windows 端更新仓库后给 install.ps1 传 -SignedIpa 参数。请勿先卸载。
+```mermaid
+sequenceDiagram
+    participant C as 电脑 Codex
+    participant B as 本地桥接
+    participant S as iPhone 上的 Skydive
+    participant A as Skydive 实时服务
+    C->>B: iphone_task 中文任务
+    B->>S: 按需唤起，发送唯一任务编号和文字
+    S-->>C: 返回任务编号与连接状态
+    S->>A: 建立 WebRTC，首帧就绪后提交文字
+    A-->>S: 确认接收
+    loop 手机自主执行
+        S->>A: 手机屏幕
+        A->>S: 下一步操作或反馈
+        S->>S: 执行触控，等待画面变化
+        C->>S: 通过桥接查询任务进度
+        S-->>C: 状态与操作数
+    end
+    A-->>S: 完成或需要协助
+    S->>S: 结束本次实时共享
+    S-->>C: 查询返回最终结果
+```
+
+电脑默认不逐步看图点击。原来的直接控制工具仅用于手动调试，任务期间互斥。需要手机语音控制时先断开电脑控制，点击「开始语音会话」。
+
+## 使用已有 Clash Mi 回环
+
+已配置 Clash Mi 的手机只需保持连接。Skydive 设置 → 控制通道默认选「现有 VPN · Clash Mi」。点 Test phone control 确认本机回环可用，测试不启动 AI 会话。若检测失败，应用不会自动顶掉原 VPN。没有外部回环的用户可手动选择「Skydive 内置 VPN」。
+
+从旧版本更新时使用相同团队和包名的已签名 IPA 覆盖安装，Windows 端更新仓库后给 install.ps1 传 -SignedIpa 参数。请勿先卸载。
 
 ## 交给另一台电脑上的 Codex
 
@@ -18,42 +50,7 @@ Windows 和 Mac 用同一套指令。手机端需要本仓库改造过的 Skydiv
 
 Windows 只需一个安装入口 [install.ps1](install.ps1)。已有改造版会跳过重装。新手机可传 `-SignedIpa` 指定已签名包，或传 `-SigningDir` 指定个人签名材料目录，由 [安装器](Bridge/provision_phone.py) 准备和重签现成 IPA。无需 Windows 编译 Swift。详见 [安装参数](AGENTS.md#windows)。
 
-## 一条指令是怎么执行的
-
-```mermaid
-sequenceDiagram
-    participant U as 用户
-    participant C as 电脑上的 Codex
-    participant B as 电脑上的桥接服务
-    participant S as 手机里的 Skydive
-    participant P as iPhone 系统
-    U->>C: 用手机算一下 7 × 8
-    C->>B: iphone_start
-    B->>S: 通过开发者配对启动应用，交付本次连接参数
-    S->>P: 恢复本机屏幕与触控会话
-    S->>B: 手机主动建立加密 WebSocket，验证身份
-    B-->>C: ready
-    C->>B: iphone_home
-    B->>S: home
-    S->>P: 回到桌面
-    loop 每一步都根据最新画面判断
-        C->>B: iphone_screen
-        B->>S: screen
-        S-->>B: JPEG、宽高、前后台状态
-        B-->>C: 图像
-        C->>B: 选择点击、滑动或输入
-        B->>S: 带参数及过期时间的 JSON 消息
-        S->>P: 在手机上执行原生动作
-        S-->>C: 经桥接服务返回发送结果
-    end
-    C->>B: iphone_screen 核对最后画面
-    B-->>C: 计算器显示 56
-    C-->>U: 结果是 56
-```
-
-**自然语言由电脑理解，手机接收具体动作。** 比如电脑发 `{"op":"tap","x":0.5,"y":0.5,"expires":…}`，意思是点击当前屏幕中心。手机返回 `{"sent":true}` 只代表触控已发出。按钮有没有生效，要由 Codex 看下一张截图判断。
-
-### 启动、控制、恢复分别由谁负责
+## 启动、控制、恢复分别由谁负责
 
 | 环节 | 工作方式 | 修改入口 |
 | --- | --- | --- |

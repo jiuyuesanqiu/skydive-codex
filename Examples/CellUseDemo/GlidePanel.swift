@@ -4,54 +4,54 @@ import CellUse
 struct GlidePanel: View {
     let model: ProbeModel
     @State private var vision = false
-    @State private var command = "Scroll down"
+    @State private var command = "向下滚动"
     @State private var key = ""
     @State private var confirm = false
     @FocusState private var editing: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Picker("Control mode", selection: $vision) {
-                Text("Local").tag(false)
-                Text("OpenAI Vision").tag(true)
+            Picker("控制模式", selection: $vision) {
+                Text("本地").tag(false)
+                Text("OpenAI 视觉").tag(true)
             }.pickerStyle(.segmented)
-            Text("What should I do?").font(.title2.bold())
-            TextField("Type or dictate a command", text: $command, axis: .vertical)
+            Text("你想做什么？").font(.title2.bold())
+            TextField("输入或口述指令", text: $command, axis: .vertical)
                 .lineLimit(1...4).focused($editing).textFieldStyle(.roundedBorder)
             if vision {
-                SecureField("OpenAI API key", text: $key)
+                SecureField("OpenAI 接口密钥", text: $key)
                     .autocorrectionDisabled().textInputAutocapitalization(.never)
                     .textFieldStyle(.roundedBorder).privacySensitive().focused($editing)
-                Text("Up to 3 actions. Each step sends your command and a full screenshot to OpenAI. API charges apply. Use only non-sensitive test screens. Taps can miss.")
+                Text("最多执行三次操作。每步都会将指令和完整截图发送给 OpenAI，并产生接口费用。请仅在无敏感信息的页面测试，点击可能不准确。")
             } else {
                 HStack {
-                    ForEach(["Scroll down", "Tap General", "Type Hello"], id: \.self) { sample in
+                    ForEach(["向下滚动", "点击 通用", "输入 Hello"], id: \.self) { sample in
                         Button(sample) { command = sample }.buttonStyle(.bordered).controlSize(.small)
                     }
                 }
-                Text("Dictate Scroll up or down, Tap followed by a unique visible label, or Type followed by text. Type accepts up to 32 printable ASCII characters. Skydive keeps screen images on this phone in Local mode.")
+                Text("可输入「向上滚动」「向下滚动」「点击 通用」或「输入 Hello」。输入限 32 个可打印的 ASCII 字符。本地模式下截图保留在手机上。")
             }
-            Text("Prepare the target app first. After starting, switch to it within 4 seconds. Return here to stop.")
+            Text("请先准备目标应用。启动后四秒内切换过去，返回此处即可停止。")
                 .font(.callout.bold())
             if let run = model.agentRun {
-                Text("\(run.report.runner.status.rawValue.capitalized) · \(run.report.runner.acceptedInputCount) inputs accepted").bold()
-                if let reason = run.report.runner.stopReason { Text(reason) }
+                Text("已接收 \(run.report.runner.acceptedInputCount) 次输入").bold()
+                if run.report.runner.stopReason != nil { Text("操作已结束，请核对结果。") }
                 Text(model.glideStatus)
-                Text("Close this sheet and reconnect to run another task.")
+                Text("关闭此页面并重新连接后可运行下一项任务。")
             } else {
                 Button {
                     editing = false
                     confirm = true
                 } label: {
-                    Label("Start task", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    Label("开始任务", systemImage: "play.fill").frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).controlSize(.large)
                 .disabled(!model.canArmControlDemo || (vision ? key.isEmpty || command.isEmpty : GlideCommand.local(command) == nil && LabelAgent.label(command) == nil))
-                if !model.canArmControlDemo { Text("Return to phone setup to connect.").foregroundStyle(.secondary) }
+                if !model.canArmControlDemo { Text("请返回手机设置页面完成连接。").foregroundStyle(.secondary) }
             }
         }
         .font(.subheadline)
         .padding().background(.indigo.opacity(0.07), in: RoundedRectangle(cornerRadius: 22))
-        .confirmationDialog(vision ? "Send screenshots to OpenAI and allow up to 3 actions?" : "Allow one action in the next app?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Start and switch apps") {
+        .confirmationDialog(vision ? "向 OpenAI 发送截图并允许最多三次操作？" : "允许在下一个应用中执行一次操作？", isPresented: $confirm, titleVisibility: .visible) {
+            Button("开始并切换应用") {
                 model.armGlide(goal: command, key: vision ? key.trimmingCharacters(in: .whitespacesAndNewlines) : nil)
                 key = ""
             }

@@ -41,6 +41,23 @@ class Relay(unittest.IsolatedAsyncioTestCase):
                         async with client() as duplicate:
                             await duplicate.send('test:other')
                             with self.assertRaises(ConnectionClosed): await duplicate.recv()
+                        msg_text='请用手机计算 123 × 456'
+                        call=asyncio.create_task(asyncio.to_thread(b.call,'task',{'text':msg_text}))
+                        self.assertEqual(json.loads(await ws.recv())['op'],'health')
+                        await ws.send(json.dumps(dict(build='83',ready=True,ai_allowed=True,signed_in=True)))
+                        task=json.loads(await asyncio.wait_for(ws.recv(),3))
+                        self.assertEqual((task['op'],task['text']),('task',msg_text))
+                        uid=task['task_id']
+                        await ws.send(json.dumps(dict(task_id=uid,status='connecting')))
+                        self.assertEqual((await call)['task_id'],uid)
+                        for op in ['task_status','task_cancel']:
+                            poll=asyncio.create_task(asyncio.to_thread(b.call,op,dict(task_id=uid)))
+                            message=json.loads(await ws.recv())
+                            self.assertEqual((message['op'],message['task_id']),(op,uid))
+                            await ws.send(json.dumps(dict(task_id=uid,status='running' if op=='task_status' else 'cancelled',terminal=op=='task_cancel')))
+                            self.assertEqual((await poll)['task_id'],uid)
+                        cached=await asyncio.to_thread(b.call,'task_status',dict(task_id=uid))
+                        self.assertEqual(cached['status'],'cancelled')
                         for op,args in [('screen',{}),('home',{}),('tap',dict(x=.1,y=.2)),('swipe',dict(x=.1,y=.2,endX=.3,endY=.4)),('type',dict(text='test')),('stop',{})]:
                             req=dict(method='tools/call',params=dict(name='iphone_'+op,arguments=args))
                             response=asyncio.create_task(asyncio.to_thread(b.mcp,req))
@@ -55,6 +72,21 @@ class Relay(unittest.IsolatedAsyncioTestCase):
                 finally:
                     server.cancel()
                     await asyncio.gather(server,return_exceptions=True)
+
+    def test_no_replay(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        state=patch.object(b,'STATE',Path(tmp.name))
+        state.start()
+        self.addCleanup(state.stop)
+        with patch.object(b,'rpc',side_effect=[dict(connected=True),dict(build='83',ready=True,ai_allowed=True,signed_in=True),TimeoutError()]) as calls:
+            result=b.call('task',dict(text='打开计算器'))
+            self.assertIn('error',result)
+            self.assertIn('task_id',result)
+            self.assertEqual(calls.call_count,3)
+        with patch.object(b,'rpc',side_effect=[dict(connected=True),dict(build='83',ready=True,ai_allowed=False,signed_in=True)]) as calls:
+            self.assertIn('error',b.call('task',dict(text='打开计算器')))
+            self.assertEqual(calls.call_count,2)
 
     def test_inputs(self):
         for op,args in [('tap',dict(x=1,y=.5)),('type',dict(text='中文')),('type',dict(text='a'*33)),('swipe',{}),('home',dict(op='tap'))]:

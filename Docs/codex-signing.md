@@ -1,6 +1,6 @@
 # 在另一台 iPhone 上使用个人签名
 
-电脑 MCP 和 iPhone 应用分别安装。已经有本项目 Build 81+ 时，换电脑不必重签。新手机要单独完成开发者信任、Phone control 配对和本地 VPN 授权。iOS 客户端当前目标为 iOS 27 真机。
+电脑 MCP 和 iPhone 应用分别安装。已经有本项目 Build 83+ 时，换电脑不必重签。新手机要单独完成开发者信任、手机控制 配对和本地 VPN 授权。iOS 客户端当前目标为 iOS 27 真机。
 
 ## 先看签名能力
 
@@ -19,7 +19,7 @@
 从本仓库 Releases 选择与源码匹配的未签名包并核对 SHA-256。保留原文件。把个人账号实际注册的主应用 Bundle ID 传给以下脚本，示例值仅表示格式。
 
 ```sh
-python Scripts/prepare-ipa.py Skydive-82-unsigned.ipa local-prepared.ipa org.example.myphone
+python Scripts/prepare-ipa.py Skydive-83-unsigned.ipa local-prepared.ipa org.example.myphone
 ```
 
 这一步仅调整标识符。脚本会同时改主应用、两个扩展和后台任务通配符。交给已配置的本地签名工具完成签名，不要让签名工具再随机换包名。
@@ -39,4 +39,4 @@ python Scripts/prepare-ipa.py Skydive-82-unsigned.ipa local-prepared.ipa org.exa
 
 ## 安装后
 
-首次在手机打开 Settings → Phone control 完成配对，系统提示时授权本地网络和 VPN。电脑用 iphone_start 验证，若发现多个副本，请指定实际包名。签名到期、换团队或换包名可能需要重新安装并配对。不要覆盖另一台手机的设置。
+首次在手机打开 Settings → 手机控制 完成配对，系统提示时授权本地网络和 VPN。电脑用 iphone_start 验证，若发现多个副本，请指定实际包名。签名到期、换团队或换包名可能需要重新安装并配对。不要覆盖另一台手机的设置。

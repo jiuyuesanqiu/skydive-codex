@@ -40,7 +40,7 @@ private struct Badge: View {
                     } else if let note = context.state.feedbackNote, note.needsAlert {
                         Text(verbatim:note.text).font(.subheadline).lineLimit(3).privacySensitive()
                     } else {
-                        Text(context.state.sharingActive ? "Sharing screen and microphone" : context.state.title)
+                        Text(context.state.sharingActive ? "正在共享屏幕" : context.state.title)
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
@@ -132,7 +132,7 @@ private struct VoiceBars: View {
         .frame(width:27,height:20)
         .animation(reduceMotion ? nil : .easeOut(duration:0.12),value:levels)
         .accessibilityElement(children:.ignore)
-        .accessibilityLabel("Microphone level")
-        .accessibilityValue("\(levels.max() ?? 0) of 8")
+        .accessibilityLabel("麦克风音量")
+        .accessibilityValue("当前 \(levels.max() ?? 0) 级，共 8 级")
     }
 }

@@ -1,11 +1,25 @@
 # Codex 如何把电脑上的消息变成 iPhone 动作
 
-## 从一次真实任务理解协议
+## Build 83 主路径 · 手机 AI 执行
+
+| 工具 | 参数 | 含义 |
+| --- | --- | --- |
+| iphone_task | text，1 至 2048 字符 | 电脑仅发一次自然语言目标，返回 task_id |
+| iphone_task_status | task_id | 查询阶段、最近回复、动作数和是否结束 |
+| iphone_task_cancel | task_id | 停止指定任务，保留电脑通道 |
+
+[桥接服务](bridge.py) 经加密连接把文字送到 [MacControl](../Examples/CellUseDemo/MacControl.swift)。手机校验本机授权、账号和配对状态后，调用 [GlideLive](../Examples/CellUseDemo/GlideLive.swift) 创建专用 WebRTC 会话。收到 session.created 且首帧已提交时，通过数据通道发送一次 input.text.append。只有对应的 input.accepted 才放行操作。进度来自 computer.label.updated，回复来自 computer.ink 的 text1。手机根据 [ComputerTask](../Examples/CellUseDemo/ComputerTask.swift) 区分连接、已提交、执行中、完成、求助、取消和失败。完成与求助使用约定前缀 [done] 和 [help]，缺少明确结果不报成功。结束即关闭本次 AI 会话，电脑中继把最后一次已收取的终态回复保存在内存中，断开后仍可按编号查询。停止控制或重启中继后清除。断线前没有收到结果时请勿自动重发。
+
+命令行可用 `python Bridge/bridge.py task '{"text":"打开计算器，计算 123 × 456"}'`，再用 `python Bridge/bridge.py task_status '{"task_id":"替换成返回的编号"}'` 查询。Windows 建议直接用 MCP，避免 PowerShell 的 JSON 转义问题。
+
+协议参考 [Freefall 的文字事件说明](https://github.com/colonelpanic8/freefall/blob/main/docs/protocol.md)。没有官方兼容性保证。单元测试运行 `bash Tests/ComputerTask/run.sh` 和 `python Bridge/test_bridge.py`。
+
+## 备用路径 · 直接控制
 
 用户说「用手机算 7 × 8」。电脑上的 Codex 把任务拆成一系列工具调用。手机只处理当前这一条消息。不会把整句任务送进手机的语音模型。
 
 1. 调 `iphone_start`。健康的会话会被复用。冷启动时，电脑通过 Apple 开发者通道启动已装好的 Skydive，并交付电脑 IP、TLS 证书摘要、连接凭据和时间戳。iOS 入口是 [GlideHome.swift](../Examples/CellUseDemo/GlideHome.swift) 调用 `developerLaunch`。参数只供本次进程使用。
-2. 手机调用 [restorePhone](../Examples/CellUseDemo/GlideReconnect.swift) 恢复本机隧道和设备会话。第一次必须已完成 Phone control 配对。手机主动连到电脑的 `wss://<电脑局域网 IPv4>:48731/phone`，先校验电脑证书摘要，再发送令牌与会话 ID。电脑回复 `ready`。内部 `health` 还会检查输入就绪和画面新鲜度。
+2. 手机调用 [restorePhone](../Examples/CellUseDemo/GlideReconnect.swift) 恢复本机隧道和设备会话。第一次必须已完成 手机控制 配对。手机主动连到电脑的 `wss://<电脑局域网 IPv4>:48731/phone`，先校验电脑证书摘要，再发送令牌与会话 ID。电脑回复 `ready`。内部 `health` 还会检查输入就绪和画面新鲜度。
 3. 调 `iphone_screen` 看画面。Skydive 在前台时，先调 `iphone_home` 回桌面。然后下滑打开搜索，确认搜索框已聚焦后输入 `calculator`，等结果出现再点计算器。每步都根据当前截图调整。不要把固定坐标当成可跨机型的脚本。
 4. 找到 7、×、8、= 的中心依次点击，确认计算器显示 56。向用户报告已验证的结果。需要结束时调用 `iphone_stop`。用户希望继续连接时可留着会话。
 

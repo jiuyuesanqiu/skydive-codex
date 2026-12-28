@@ -70,8 +70,7 @@ final class ContinuedWork {
                 self.snapshot.status = "running"
                 self.workStartedAt = ProcessInfo.processInfo.systemUptime
                 self.lastProgressAt = self.workStartedAt
-                // Remote control has no fixed amount of work.
-                work.progress.totalUnitCount = remote ? -1 : 60
+                work.progress.totalUnitCount = remote ? 4 : 60
                 work.progress.completedUnitCount = 0
                 work.expirationHandler = { [weak self] in
                     Task { @MainActor in
@@ -123,7 +122,7 @@ final class ContinuedWork {
             return
         }
         let request = BGContinuedProcessingTaskRequest(identifier: id,
-            title: remote ? "Skydive · Codex" : "cell-use", subtitle: remote ? "电脑正在控制此 iPhone" : "Checking 60 screen images")
+            title: remote ? "Skydive · Codex" : "Skydive", subtitle: remote ? "电脑正在控制此 iPhone" : "正在检查 60 帧画面")
         request.strategy = .fail
         timeout = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(10)) } catch { return }
@@ -153,7 +152,7 @@ final class ContinuedWork {
         snapshot.inputPlan = plan
         snapshot.requiresSelectedInput = true
         task.progress.totalUnitCount = Int64(progress.totalUnits)
-        task.updateTitle("cell-use", subtitle: plan == "twoTapSequence" ? "60 images plus a two-tap sequence" : "60 images plus a delayed tap and after-image")
+        task.updateTitle("Skydive", subtitle: plan == "twoTapSequence" ? "检查 60 帧画面和两次点击" : "检查 60 帧画面与延迟点击")
         return true
     }
 
@@ -180,7 +179,7 @@ final class ContinuedWork {
         snapshot.resolvedAgentDecisions = agentProgress.resolvedDecisions
         snapshot.agentRunnerCompleted = agentProgress.runnerCompleted
         publishProgress(task, completed: agentProgress.completedUnits, total: agentProgress.totalUnits)
-        task.updateTitle("cell-use", subtitle: "Images \(min(agentProgress.completedImages, agentProgress.targetImages))/60; decisions \(agentProgress.resolvedDecisions)/4")
+        task.updateTitle("Skydive", subtitle: "画面 \(min(agentProgress.completedImages, agentProgress.targetImages))/60，决策 \(agentProgress.resolvedDecisions)/4")
     }
 
     private func publishProgress(_ task: BGContinuedProcessingTask, completed: Int, total: Int) {
@@ -194,10 +193,19 @@ final class ContinuedWork {
         task.progress.completedUnitCount = Int64(completed)
     }
 
-    // Keep the total indeterminate and report actual decoded frames, never elapsed time.
-    func recordRemoteFrames(_ count: Int) {
-        guard let task, count > snapshot.progressCompletedUnits else { return }
-        publishProgress(task, completed: count, total: -1)
+    // Count only confirmed milestones and delivered actions. The final unit is
+    // reserved for delivering the result; never use elapsed time as progress.
+    func remoteProgress(units: Int, detail: String) {
+        guard let task, units > snapshot.progressCompletedUnits else { return }
+        publishProgress(task, completed: units, total: max(4, units + 1))
+        task.updateTitle("Skydive · Codex", subtitle: detail)
+    }
+
+    func finishRemote() {
+        if let task {
+            task.progress.completedUnitCount = task.progress.totalUnitCount
+        }
+        finish(success:true)
     }
 
     func receivedImage(selectedInputFinished: Bool = false) -> Bool {
@@ -211,8 +219,8 @@ final class ContinuedWork {
         snapshot.completedImages = progress.completedImages
         snapshot.selectedInputFinished = progress.selectedInputFinished
         publishProgress(task, completed: progress.completedUnits, total: progress.totalUnits)
-        let detail = progress.requiresSelectedInput ? "\(snapshot.completedImages) images; input plan \(progress.selectedInputFinished ? "captured" : "pending")" : "Checked \(snapshot.completedImages) of 60 images"
-        task.updateTitle("cell-use", subtitle: detail)
+        let detail = progress.requiresSelectedInput ? "\(snapshot.completedImages) 帧，输入计划\(progress.selectedInputFinished ? "已捕获" : "待处理")" : "已检查 \(snapshot.completedImages) / 60 帧"
+        task.updateTitle("Skydive", subtitle: detail)
         return progress.complete
     }
 

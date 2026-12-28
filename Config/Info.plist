@@ -4,6 +4,7 @@
   <key>CFBundleURLTypes</key><array><dict>
     <key>CFBundleURLSchemes</key><array><string>skydive-codex</string></array>
   </dict></array>
+  <key>SkyDefaultRoute</key><string>$(SKYDIVE_DEFAULT_ROUTE)</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleDisplayName</key><string>Skydive</string>
   <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
@@ -11,11 +12,11 @@
   <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.30.0</string>
-  <key>CFBundleVersion</key><string>82</string>
+  <key>CFBundleVersion</key><string>83</string>
   <key>UIBackgroundModes</key><array><string>audio</string><string>processing</string></array>
   <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>$(PRODUCT_BUNDLE_IDENTIFIER).probe.*</string></array>
-  <key>NSMicrophoneUsageDescription</key><string>Share your voice with OpenAI during a live session.</string>
-  <key>NSLocalNetworkUsageDescription</key><string>Skydive uses the local network to find and pair with this iPhone so you can control it by voice.</string>
+  <key>NSMicrophoneUsageDescription</key><string>仅在语音会话中向 OpenAI 发送你的声音，或在本机测试麦克风。</string>
+  <key>NSLocalNetworkUsageDescription</key><string>用于发现并配对这台 iPhone，以及连接已授权的电脑。</string>
   <key>NSBonjourServices</key><array>
     <string>_remotepairing-pairable-host._tcp</string>
     <string>_remotepairing._tcp</string>

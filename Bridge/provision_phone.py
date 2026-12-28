@@ -16,8 +16,8 @@ from bridge import STATE
 from discovery import choose,options
 
 REPO='jiuyuesanqiu/skydive-codex'
-IPA='Skydive-82-unsigned.ipa'
-IPA_SHA='b27cc49a7a77b2f2b85e31cc231ee8041afd96bec18b4f2c93cf0eb3b9479f69'
+IPA='Skydive-83-unsigned.ipa'
+IPA_SHA='3e24dcf7a2620278d1168e331803566199daf658f49ccf6db5b55bb952e6cecc'
 ZSIGN_SHA='6fb5e12a5b7179cfe7e729aa471b35ccf86474eba33d8203df119bf62bad77f7'
 
 def verify(path,digest):
@@ -31,8 +31,8 @@ def unsigned(folder):
     for p in (folder/IPA, cache/IPA):
         if p.is_file(): return verify(p,IPA_SHA)
     if not shutil.which('gh'):
-        raise ValueError('Download '+IPA+' from the private build-82 release into '+str(cache)+' or log in with GitHub CLI.')
-    subprocess.run(['gh','release','download','build-82','--repo',REPO,'--pattern',IPA,'--dir',str(cache)],check=True)
+        raise ValueError('Download '+IPA+' from the private build-83 release into '+str(cache)+' or log in with GitHub CLI.')
+    subprocess.run(['gh','release','download','build-83','--repo',REPO,'--pattern',IPA,'--dir',str(cache)],check=True)
     return verify(cache/IPA,IPA_SHA)
 
 def signer(temp):
@@ -138,7 +138,7 @@ async def run(args):
     matches=[k for k,a in apps.items() if (k==target if target else a.get('CFBundleDisplayName')=='Skydive' or a.get('CFBundleExecutable')=='CellUseDemo')]
     if matches:
         key=choose(matches,'SKYDIVE_BUNDLE')
-        if build_number(apps[key])>=81 and not args.signed:
+        if build_number(apps[key])>=81 and not (args.signed or args.signing):
             print('Existing Skydive found. Skipping installation.')
             return
         if not (args.signed or args.signing):
@@ -164,7 +164,7 @@ async def run(args):
                 installed=await proxy.get_apps(application_type='User')
                 if bundle not in installed or build_number(installed[bundle])!=build:
                     raise ValueError('Installation not confirmed')
-        print(f'Installed Build {build}. Keep the current pairing. For Build 82, connect Clash Mi with local loopback or select embedded VPN in Skydive settings.')
+        print(f'Installed Build {build}. Keep the current pairing. For Build 83, connect Clash Mi with local loopback or select embedded VPN in Skydive settings.')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()

@@ -6,12 +6,12 @@ enum GlideCommand {
         let raw = command.trimmingCharacters(in: .whitespacesAndNewlines)
         let words = raw.lowercased().trimmingCharacters(in: .punctuationCharacters)
         switch words {
-        case "scroll down", "scroll up":
-            let start = words == "scroll down" ? 0.73 : 0.32
+        case "scroll down", "scroll up", "向下滚动", "向上滚动":
+            let start = ["scroll down","向下滚动"].contains(words) ? 0.73 : 0.32
             return .swipe(fromX: 0.5, fromY: start, toX: 0.5, toY: 1.05-start, duration: 0.5)
         default:
-            guard raw.lowercased().hasPrefix("type ") else { return nil }
-            let action = PhoneAction.typeText(String(raw.dropFirst(5)))
+            guard raw.hasPrefix("输入 ") || raw.lowercased().hasPrefix("type ") else { return nil }
+            let action = PhoneAction.typeText(String(raw.dropFirst(raw.hasPrefix("输入 ") ? 3 : 5)))
             return action.inputValidationError == nil ? action : nil
         }
     }
@@ -53,7 +53,7 @@ actor GlideAgent: PhoneAgent {
     func nextAction(for observation: PhoneObservation) async throws -> PhoneDecision {
         do {
             guard observation.acceptedInputCount < 3 else {
-                await update("Three actions reached. Check the result.")
+                await update("已达到三次操作上限，请核对结果。")
                 return PhoneDecision(observation: observation, action: .finish)
             }
             let prompt = """
@@ -91,11 +91,11 @@ actor GlideAgent: PhoneAgent {
                   let json = parts.first?["text"] as? String else { throw Failure.invalid }
             let action = try JSONDecoder().decode(Reply.self, from: Data(json.utf8)).validated()
             history.append(json)
-            await update(action == .finish ? "Model stopped. Check the result." : "Requested " + action.kind)
+            await update(action == .finish ? "模型已停止，请核对结果。" : "已请求操作，等待画面更新。")
             return PhoneDecision(observation: observation, action: action)
         } catch {
-            if case Failure.http(let code) = error { await update("API error \(code). Check key and billing.") }
-            else { await update("Vision stopped. Check the connection or try a simpler task.") }
+            if case Failure.http(let code) = error { await update("接口错误 \(code)，请检查密钥和计费状态。") }
+            else { await update("视觉控制已停止，请检查网络或简化任务。") }
             throw error
         }
     }
@@ -107,8 +107,8 @@ struct LabelAgent: PhoneAgent {
     let target: String
     static func label(_ command: String) -> String? {
         let raw = command.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard raw.lowercased().hasPrefix("tap ") else { return nil }
-        let name = raw.dropFirst(4).trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).lowercased()
+        guard raw.hasPrefix("点击 ") || raw.lowercased().hasPrefix("tap ") else { return nil }
+        let name = raw.dropFirst(raw.hasPrefix("点击 ") ? 3 : 4).trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).lowercased()
         return name.isEmpty ? nil : name
     }
 
